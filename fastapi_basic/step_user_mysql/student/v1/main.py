@@ -208,6 +208,7 @@ def db_create_user(name: str, phone: str, hashed_pw: str) -> int:
                 (name,phone,hashed_pw)
             )
             new_id = cur.lastrowid    #방금 생성된 id
+        conn.commit()
     return new_id
 
 
@@ -317,31 +318,37 @@ def withdraw(user_id: int, password: str) -> None:
 @app.post("/api/users", response_model=UserOut, status_code=201)
 def api_signup(user: UserCreate):
     # TODO 7-1: new_id = signup(user) → db_get_user(new_id) 반환
-    
+    new_id = signup(user)
+    return db_get_user(new_id)
 
 
 @app.get("/api/users", response_model=List[UserOut])
 def api_get_users():
     # TODO 7-2: db_get_users() 반환
-    pass
+    return db_get_users()
 
 
 @app.get("/api/users/{user_id}", response_model=UserOut)
 def api_get_user(user_id: int):
     # TODO 7-3: db_get_user(user_id) → None이면 404 "회원을 찾을 수 없습니다." → 아니면 반환
-    pass
+    user = db_get_user(user_id)
+    if user is None:
+         raise HTTPException(status_code=404, detail={user_id}+"회원을 찾을 수 없습니다.")
+    return user
 
 
 @app.put("/api/users/{user_id}/password")
 def api_change_password(user_id: int, body: PasswordUpdate):
     # TODO 7-4: change_password(...) 호출 → {"message": "비밀번호가 변경되었습니다."}
-    pass
+    change_password(user_id, body.current_password, body.new_password)
+    return {"message" : "비밀변호가 변경완료 되었습니다."}
 
 
 @app.delete("/api/users/{user_id}")
 def api_withdraw(user_id: int, body: UserDelete):
     # TODO 7-5: withdraw(...) 호출 → {"message": "회원 탈퇴가 완료되었습니다."}
-    pass
+    withdraw(user_id, body.password)
+    return {"message": "회원탈퇴 완료"}
 
 
 # =====================================================================
@@ -380,16 +387,24 @@ def validation_message(e: ValidationError) -> str:
 
 @app.get("/")
 def page_index(request: Request, msg: str = ""):
-    # TODO 8-1: 회원 목록 화면
-    #   templates.TemplateResponse(request, "index.html",
-    #       {"users": db_get_users(), "msg": MESSAGES.get(msg, "")})
-    pass
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "users": db_get_users(),
+            "msg": MESSAGES.get(msg, ""),
+        },
+    )
 
 
 @app.get("/signup")
 def page_signup_form(request: Request):
     # TODO 8-2: 회원가입 폼 화면 — signup.html, {"error": "", "form": {}}
-    pass
+    return templates.TemplateResponse(
+        request=request,
+        name="signup.html",
+        context={"error": "", "form": {}},
+    )
 
 
 @app.post("/signup")
@@ -408,20 +423,35 @@ def page_signup(
     #   ④ except HTTPException as e:   (중복 가입 409)
     #        signup.html 다시 보여주기, error=e.detail, status_code=e.status_code
     #   ⑤ 성공: RedirectResponse("/?msg=signup", status_code=303)
-    pass
+    form = {"name": name, "phone": phone}
+    try:
+         signup(UserCreate(name=name, phone=phone, password=password))
+    except ValidationError as e:
+         return templates.TemplateResponse(
+              request, "signup.html",{"error": validation_message(e),"form":form},status_code=400)
+
+    except HTTPException as e:
+         return templates.TemplateResponse(
+              request,"signup.html",{"error": e.detail,"form": form},status_code=e.status_code
+         )
+    return RedirectResponse("/?msg=signup", status_code=303)
 
 
 def render_detail(request: Request, user_id: int, msg: str = "", error: str = "", status_code: int = 200):
     # TODO 8-4: 회원 상세 화면 공통 함수
     #   ① user = db_get_user(user_id) → None이면 404 HTTPException
     #   ② detail.html, {"user": user, "msg": msg, "error": error}, status_code=status_code
-    pass
+    user = db_get_user(user_id)
+    if user is None:
+         raise HTTPException(status_code==404, detail="존재 하지 않는 회원입니다.")
+    return templates.TemplateResponse(request, "detail.html",{"user" : user, "msg" : msg, "error" : error}, status_code=status_code)
+
 
 
 @app.get("/users/{user_id}")
 def page_detail(request: Request, user_id: int, msg: str = ""):
     # TODO 8-5: render_detail(request, user_id, msg=MESSAGES.get(msg, "")) 반환
-    pass
+    return render_detail(request, user_id, msg=MESSAGES.get(msg, ""))
 
 
 @app.post("/users/{user_id}/password")
@@ -437,7 +467,16 @@ def page_change_password(
     #   ③ except HTTPException as e:
     #        404면 그대로 raise / 아니면 render_detail(..., error=e.detail, status_code=e.status_code)
     #   ④ 성공: RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)
-    pass
+    try:
+         body = PasswordUpdate(current_password=current_password, new_password=new_password)
+         change_password(user_id,body.current_password,body.new_password)
+    except ValidationError as e:
+         return render_detail(request, user_id, error=validation_message(e), status_code=400)
+    except HTTPException as e:
+         if e.status_code == 404:
+              raise
+         return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse(f"/users/{user_id}?msg=password", status_code=303)
 
 
 @app.post("/users/{user_id}/delete")
@@ -446,4 +485,9 @@ def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
     #   ① try: withdraw(user_id, password)
     #   ② except HTTPException → 8-6의 ③과 동일
     #   ③ 성공: RedirectResponse("/?msg=deleted", status_code=303)
-    pass
+    try:
+         withdraw(user_id, password)
+    except HTTPException as e:
+         if e.status_code == 404:
+              raise
+         return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
