@@ -85,6 +85,15 @@ def get_connection():
 #   created_at  DATETIME        DEFAULT CURRENT_TIMESTAMP
 #   updated_at  DATETIME        DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 CREATE_PRODUCT_TABLE = """
+CREATE TABLE IF NOT EXISTS product (
+    id         INT AUTO_INCREMENT PRIMARY KEY,   
+    code       VARCHAR(7)  NOT NULL UNIQUE,            
+    name       VARCHAR(100) NOT NULL,     
+    price      INT NOT NULL,
+    stock      INT NOT NULL DEFAULT 0,            
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,                             
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP   
+)
 """
 
 
@@ -92,7 +101,17 @@ def init_db():
     # TODO 2-2: 회원 관리 v1의 init_db()와 같은 방식
     #   ① database를 뺀 설정으로 접속 → CREATE DATABASE IF NOT EXISTS fastapi_db ... → commit
     #   ② get_connection()으로 접속 → CREATE_PRODUCT_TABLE 실행 → commit
-    pass
+    config = {k: v for k, v in DB_CONFIG.items() if k != "database"}
+    with pymysql.connect(**config) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                f"CREATE DATABASE IF NOT EXISTS {DB_CONFIG['database']} "
+                "DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+        conn.commit()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute(CREATE_USER_TABLE)
+        conn.commit()
 
 
 @asynccontextmanager
