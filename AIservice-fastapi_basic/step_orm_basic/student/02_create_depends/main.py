@@ -23,29 +23,44 @@ from sqlalchemy.orm import Session, declarative_base
 # ---------------------------------------------------------------------
 # STEP 1. 실습 01의 DB 연결 / Base / User 모델을 그대로 가져오세요.
 # ---------------------------------------------------------------------
-DATABASE_URL = ""    # TODO 1-1
-# TODO 1-2: engine, Base
-# TODO 1-3: class User(Base) — users 테이블 (id, username, email)
+DATABASE_URL = "mysql+pymysql://root:merceGro94!@localhost:3306/fastapi_db"  # 본인 MySQL 계정/비밀번호로 수정
+
+engine = create_engine(DATABASE_URL)
+Base = declarative_base()
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, index=True)
+    email = Column(String(100), unique=True, index=True)
 
 
 # ---------------------------------------------------------------------
 # STEP 2. Pydantic 모델 (요청 바디 검증용)
 # ---------------------------------------------------------------------
-# TODO 2: class UserCreate(BaseModel): username: str / email: str
+class UserCreate(BaseModel):
+    username: str
+    email: str
+
+
 #   ※ User(SQLAlchemy, DB 테이블)와 UserCreate(Pydantic, 요청 데이터)는 다른 역할!
 
 
 # ---------------------------------------------------------------------
 # STEP 3. 의존성 함수 get_db
 # ---------------------------------------------------------------------
-# TODO 3:
-#   def get_db():
-#       ① db = Session(bind=engine)
-#       ② try:     yield db        ← return이 아니라 yield! (요청 처리 동안 빌려줌)
-#       ③ finally: db.close()      ← 에러가 나도 반드시 닫힘
+def get_db():
+    db = Session(bind=engine)
+    try:
+        yield db  # return이 아니라 yield! (요청 처리 동안 빌려줌)
+    finally:
+        db.close()  # 에러가 나도 반드시 닫힘
 
 
-# TODO 4: 테이블 생성 — Base.metadata.create_all(bind=engine)
+# STEP 4. 테이블 생성
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI()
 
@@ -53,13 +68,13 @@ app = FastAPI()
 # ---------------------------------------------------------------------
 # STEP 5. 입력 API
 # ---------------------------------------------------------------------
-# TODO 5: POST /users/
-#   매개변수 : user: UserCreate, db: Session = Depends(get_db)
-#   ① new_user = User(username=user.username, email=user.email)   객체(행) 생성
-#   ② db.add(new_user)                                            세션에 추가
-#   ③ db.commit()                                                 DB에 확정 저장
-#   ④ db.refresh(new_user)                                        DB가 만든 id 다시 읽기
-#   ⑤ {"id": ..., "username": ..., "email": ...} 반환
+@app.post("/users/")
+def create_user(user: UserCreate, db: Session = Depends(get_db)):
+    new_user = User(username=user.username, email=user.email)  # 객체(행) 생성
+    db.add(new_user)  # 세션에 추가
+    db.commit()  # DB에 확정 저장
+    db.refresh(new_user)  # DB가 만든 id 다시 읽기
+    return {"id": new_user.id, "username": new_user.username, "email": new_user.email}
 
 
 # ---------------------------------------------------------------------
