@@ -23,13 +23,16 @@ def create_token(data: dict, expires_delta: timedelta = timedelta(minutes=30), k
     #   ② now = datetime.now(timezone.utc)
     #   ③ payload에 "iat": now, "exp": now + expires_delta 추가
     #   ④ return jwt.encode(payload, key, algorithm=ALGORITHM)
-    pass
+    payload = data.copy()
+    now = datetime.now(timezone.utc)
+    payload.update({"iat": now, "exp": now + expires_delta})
+    return jwt.encode(payload, key, algorithm=ALGORITHM)
 
 
 def decode_token(token: str) -> dict:
     # TODO 2: jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
     #   ※ algorithms=[…] 를 빼면 DecodeError
-    pass
+    return jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
 
 
 def b64url_decode(part: str) -> dict:
@@ -41,7 +44,8 @@ def b64url_decode(part: str) -> dict:
 def split_token(token: str) -> dict:
     # TODO 3: token.split(".")로 세 부분을 나눠
     #   {"header": b64url_decode(…), "payload": b64url_decode(…), "signature": 세번째 그대로}
-    pass
+    header, payload, signature = token.split(".")
+    return {"header": b64url_decode(header), "payload": b64url_decode(payload), "signature": signature}
 
 
 def check_token(token: str) -> str:
@@ -49,8 +53,13 @@ def check_token(token: str) -> str:
     #   성공 → "valid"
     #   except ExpiredSignatureError → "expired"     ← 하위 예외를 먼저!
     #   except InvalidTokenError     → "invalid"
-    pass
-
+    try:
+        decode_token(token)
+        return "valid"
+    except ExpiredSignatureError:
+        return "expired"
+    except InvalidTokenError:
+        return "invalid"
 
 def tamper_payload(token: str, **changes) -> str:
     """(완성본 제공) 서명은 그대로 두고 payload만 바꾼 위조 토큰"""
@@ -63,12 +72,11 @@ def tamper_payload(token: str, **changes) -> str:
 
 if __name__ == "__main__":
     # TODO 5: 아래 주석을 풀고 실행해 결과를 관찰하세요
-    # token = create_token({"sub": "alice", "role": "user"})
-    # print(split_token(token))                               # 비밀 키 없이 읽힘!
-    # print(check_token(token))                               # valid
-    # print(check_token(create_token({"sub": "a"}, timedelta(seconds=-1))))   # expired
-    # print(check_token(tamper_payload(token, role="admin")))                  # invalid
-    pass
+    token = create_token({"sub": "alice", "role": "user"})
+    print(split_token(token))                               # 비밀 키 없이 읽힘!
+    print(check_token(token))                               # valid
+    print(check_token(create_token({"sub": "a"}, timedelta(seconds=-1))))   # expired
+    print(check_token(tamper_payload(token, role="admin")))                  # invalid
 
 # ---------------------------------------------------------------------
 # 🤔 생각해 보기
