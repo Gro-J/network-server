@@ -8,7 +8,7 @@
 #  ✅ 채점 : pytest -v        (14개 모두 PASSED)
 # =====================================================================
 import os
-import uuid #128비트 크기의 고유 식별자 표준
+import uuid
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -20,8 +20,8 @@ from pydantic import BaseModel
 
 SECRET_KEY = os.environ.get("JWT_SECRET_KEY", "dev-only-secret-key-change-me-0123456789")
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE = timedelta(minutes=3)     # 짧게: 탈취돼도 피해 시간이 짧음
-REFRESH_TOKEN_EXPIRE = timedelta(minutes=10)        # 길게: 그동안 다시 로그인할 필요 없음
+ACCESS_TOKEN_EXPIRE = timedelta(minutes=15)     # 짧게: 탈취돼도 피해 시간이 짧음
+REFRESH_TOKEN_EXPIRE = timedelta(days=1)        # 길게: 그동안 다시 로그인할 필요 없음
 
 app = FastAPI(title="인증 07 - Refresh Token")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
@@ -41,7 +41,6 @@ USERS_DB = {
 #   reason : None / "rotated"(사용 후 교체됨) / "logout" / "reuse"(재사용 감지로 폐기)
 REFRESH_STORE: dict[str, dict] = {}
 
-
 class RefreshIn(BaseModel):
     refresh_token: str
 
@@ -55,12 +54,11 @@ def unauthorized(detail: str) -> HTTPException:
     return HTTPException(status_code=401, detail=detail, headers={"WWW-Authenticate": "Bearer"})
 
 
-
 def create_access_token(username: str, role: str, expires: timedelta = ACCESS_TOKEN_EXPIRE) -> str:
     # TODO 1: payload = {"sub": username, "role": role, "type": "access", "exp": now() + expires}
     #         → jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM) 반환
     #   ※ "type"이 핵심: 나중에 access / refresh를 구분하는 표시
-    payload = {"sub": username, "role": role, "type": "access", "exp": now() + expires}cc
+    payload = {"sub": username, "role": role, "type": "access", "exp": now() + expires}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
@@ -72,7 +70,7 @@ def create_refresh_token(username: str, family: str | None = None,
     #   ③ REFRESH_STORE[jti] = {"username": username, "family": family, "revoked": False, "reason": None}
     #   ④ payload = {"sub", "type": "refresh", "jti", "family", "exp": now() + expires} → encode 반환
     jti = uuid.uuid4().hex
-    family = family | uuid.uuid4().hex
+    family = family or uuid.uuid4().hex
     REFRESH_STORE[jti]= {"username" : username,
                           "family"   : family,
                           "revoked"  : False,
@@ -86,19 +84,16 @@ def create_refresh_token(username: str, family: str | None = None,
           "exp" : now() + expires,
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
-    
+
+
 
 
 def issue_tokens(user: dict, family: str | None = None) -> dict:
     # TODO 3: 아래 dict 반환
     #   {"access_token": create_access_token(...), "refresh_token": create_refresh_token(user["username"], family),
     #    "token_type": "bearer", "expires_in": int(ACCESS_TOKEN_EXPIRE.total_seconds())}
-    return {
-        "access_token": create_access_token(user["username"], user["role"]),
-        "refresh_token": create_refresh_token(user["username"], family),
-        "token_type": "bearer",
-        "expires_in": int(ACCESS_TOKEN_EXPIRE.total_seconds())
-    }
+    return {"access_token": create_access_token(user["username"],user["role"]), "refresh_token": create_refresh_token(user["username"], family),
+            "token_type": "bearer", "expires_in": int(ACCESS_TOKEN_EXPIRE.total_seconds())}
 
 
 def decode_token(token: str, expected_type: str) -> dict:
@@ -118,17 +113,17 @@ def decode_token(token: str, expected_type: str) -> dict:
     except InvalidTokenError:   #위조 , 형식 오류
         raise unauthorized("Invalid token")
     if payload.get("type") != expected_type:
-        raise unauthorized("Invalid token")
+        raise unauthorized("Invalid token type")
     return payload
 
-
+# 같은 로그인(family)의 토큰을 폐기
 def revoke_family(family: str, reason: str) -> None:
     # TODO 5: REFRESH_STORE의 모든 기록 중 family가 같고 아직 revoked가 아닌 것을
     #         revoked=True, reason=reason 으로 바꾸기
     for record in REFRESH_STORE.values():
         if record["family"] == family and not record["revoked"]:
             record["revoked"] = True
-            record["reason"] = reason
+            record["reson"]  = reason
 
 
 def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
@@ -165,9 +160,10 @@ def refresh(body: RefreshIn):
     record = REFRESH_STORE.get(payload["jti"])
     if record is None:
         raise unauthorized("Invalid refresh token")
+
     if record["revoked"]:
-        if record["reason"] == "rotated":
-            revoke_family(record["family"], "reuse")
+        if record["reason"]  == "rotated":
+            revoke_family(record["family"],"reuse")
             raise unauthorized("Refresh token reuse detected")
         raise unauthorized("Refresh token revoked")
     record["revoked"] = True
@@ -175,7 +171,7 @@ def refresh(body: RefreshIn):
     user = USERS_DB.get(payload["sub"])
     if user is None:
         raise unauthorized("User not found")
-    return issue_tokens(user, family=record["family"])  
+    return issue_tokens(user, family=record["family"])
 
 
 @app.post("/logout")
@@ -184,8 +180,8 @@ def logout(body: RefreshIn):
     #         → {"message": "logged out"}
     payload = decode_token(body.refresh_token, "refresh")
     record = REFRESH_STORE.get(payload["jti"])
-    if record:
-        revoke_family(record["family"], "logout")
+    if record is not None:
+        revoke_family(record["family"],"logout")
     return {"message": "logged out"}
 
 
@@ -193,12 +189,3 @@ def logout(body: RefreshIn):
 def read_me(user: dict = Depends(get_current_user)):
     # TODO 8: {"username": …, "role": …} 반환 (해시 제외)
     return {"username": user["username"], "role": user["role"]}
-
-
-# ---------------------------------------------------------------------
-# 🤔 생각해 보기
-#   1) access를 15분이 아니라 7일로 하면 refresh token이 필요할까? 무엇이 위험할까?
-#   2) refresh token은 왜 서버에 저장할까? access token은 왜 저장하지 않을까?
-#   3) 로그아웃했는데 /me가 아직 200인 이유는? 어떻게 줄일 수 있을까?
-#   4) 회전을 하지 않으면(같은 refresh를 7일 내내 쓰면) 탈취됐을 때 어떻게 될까?
-# ---------------------------------------------------------------------
