@@ -18,18 +18,31 @@
 #  ▶ 테스트 : http://127.0.0.1:8000/docs  또는 Postman
 # =====================================================================
 
+import os
+from pathlib import Path
 from typing import List
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Column, Integer, String, create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 # ---------------------------------------------------------------------
 # STEP 1. DB 연결 + 세션 공장 + Base
 # ---------------------------------------------------------------------
-DATABASE_URL = "mysql+pymysql://root:merceGro94!@localhost:3306/fastapi_db"  # 본인 MySQL 계정/비밀번호로 수정
+# 접속 정보는 student/.env 에서 읽는다 (.env.example 참고)
+load_dotenv(Path(__file__).resolve().parents[1] / ".env")
+DATABASE_URL = URL.create(      # 비밀번호에 특수문자가 있어도 안전하게 URL 조합
+    "mysql+pymysql",
+    username=os.getenv("DB_USER", "root"),
+    password=os.getenv("DB_PASSWORD", ""),
+    host=os.getenv("DB_HOST", "localhost"),
+    port=int(os.getenv("DB_PORT", "3306")),
+    database=os.getenv("DB_NAME", "fastapi_db"),
+)
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autoflush=False, bind=engine)
