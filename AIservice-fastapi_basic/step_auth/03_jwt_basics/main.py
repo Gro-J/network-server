@@ -77,10 +77,24 @@ if __name__ == "__main__":
     print(check_token(token))                               # valid
     print(check_token(create_token({"sub": "a"}, timedelta(seconds=-1))))   # expired
     print(check_token(tamper_payload(token, role="admin")))                  # invalid
-
+    token = create_token({"sub": "alice", "role": "user"})
+    print("[1] 토큰\n ", token, "\n")
+    parts = split_token(token)
+    print("[2] 세 부분으로 쪼개기 (비밀 키 없이 읽힘!)")
+    print("  header   :", parts["header"])
+    print("  payload  :", parts["payload"])
+    print("  signature:", parts["signature"][:20], "…\n")
+    print("[3] 검증")
+    print("  정상 토큰          :", check_token(token))
+    print("  만료된 토큰        :", check_token(create_token({"sub": "alice"}, timedelta(seconds=-1))))
+    print("  role을 admin으로 위조:", check_token(tamper_payload(token, role="admin")))
+    print("  다른 키로 서명     :", check_token(create_token({"sub": "alice"}, key="another-secret-key-0123456789abcdef")))
 # ---------------------------------------------------------------------
 # 🤔 생각해 보기
 #   1) payload가 누구에게나 보인다면, JWT에 넣으면 안 되는 정보는?
+#       개인정보는 넣으면 안되고 최소한의 식별정보만 넣는것이 좋다.
 #   2) role을 admin으로 바꾼 위조 토큰이 거부되는 이유는?
+#       시그니처가 맞지 않기 때문에 거부된다.
 #   3) except InvalidTokenError를 ExpiredSignatureError보다 위에 쓰면 어떻게 될까?
+#       ExpiredSignatureError는 InvalidTokenError를 상속한 자식 클래스라서 만료 토큰이 invalid로 보고되기때문에 "만료"와 "위조"를 구분할 수 없게 된다.
 # ---------------------------------------------------------------------
