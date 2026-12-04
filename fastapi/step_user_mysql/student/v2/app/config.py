@@ -5,7 +5,13 @@
 #  os.getenv("이름", "기본값") → 환경변수가 있으면 그 값, 없으면 기본값
 #    (PowerShell에서 환경변수 설정 예)  $env:DB_PASSWORD="mypassword"
 # =====================================================================
+from pathlib import Path
 import os
+
+from dotenv import load_dotenv
+
+# v2/.env 파일의 값을 환경변수로 불러온다 (이미 설정된 환경변수가 있으면 그 값이 우선)
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 # TODO 1-1: 아래 5개 설정을 os.getenv로 작성하세요.
 #   DB_HOST     기본값 "127.0.0.1"
