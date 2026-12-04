@@ -283,7 +283,7 @@ def check_password(user_id: int, password: str) -> None:
     #   ③ verify_password 실패 → 401, "비밀번호가 일치하지 않습니다."
     hashed = db_get_password_hash(user_id)
     if hashed is None:
-         raise HTTPException(status_code=404, detail="가입하지 않은 회원입니다.")
+         raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
     if not verify_password(password, hashed):
          raise HTTPException(status_code=401, detail="비밀번호가 일치하지 않습니다.")
 
@@ -296,7 +296,7 @@ def change_password(user_id: int, current_pw: str, new_pw: str) -> None:
     #   ③ db_update_password(user_id, hash_password(new_pw))
     check_password(user_id, current_pw)
     if current_pw == new_pw:
-         raise HTTPException(status_code=400, detail="새 비밀번호가 현재 비밀번호가 같습니다.")
+         raise HTTPException(status_code=400, detail="새 비밀번호가 현재 비밀번호와 같습니다.")
     db_update_password(user_id,hash_password(new_pw))
 
 
@@ -333,7 +333,7 @@ def api_get_user(user_id: int):
     # TODO 7-3: db_get_user(user_id) → None이면 404 "회원을 찾을 수 없습니다." → 아니면 반환
     user = db_get_user(user_id)
     if user is None:
-         raise HTTPException(status_code=404, detail={user_id}+"회원을 찾을 수 없습니다.")
+         raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
     return user
 
 
@@ -341,14 +341,14 @@ def api_get_user(user_id: int):
 def api_change_password(user_id: int, body: PasswordUpdate):
     # TODO 7-4: change_password(...) 호출 → {"message": "비밀번호가 변경되었습니다."}
     change_password(user_id, body.current_password, body.new_password)
-    return {"message" : "비밀변호가 변경완료 되었습니다."}
+    return {"message": "비밀번호가 변경되었습니다."}
 
 
 @app.delete("/api/users/{user_id}")
 def api_withdraw(user_id: int, body: UserDelete):
     # TODO 7-5: withdraw(...) 호출 → {"message": "회원 탈퇴가 완료되었습니다."}
     withdraw(user_id, body.password)
-    return {"message": "회원탈퇴 완료"}
+    return {"message": "회원 탈퇴가 완료되었습니다."}
 
 
 # =====================================================================
@@ -443,7 +443,7 @@ def render_detail(request: Request, user_id: int, msg: str = "", error: str = ""
     #   ② detail.html, {"user": user, "msg": msg, "error": error}, status_code=status_code
     user = db_get_user(user_id)
     if user is None:
-         raise HTTPException(status_code==404, detail="존재 하지 않는 회원입니다.")
+         raise HTTPException(status_code=404, detail="회원을 찾을 수 없습니다.")
     return templates.TemplateResponse(request, "detail.html",{"user" : user, "msg" : msg, "error" : error}, status_code=status_code)
 
 
@@ -491,3 +491,4 @@ def page_withdraw(request: Request, user_id: int, password: str = Form(...)):
          if e.status_code == 404:
               raise
          return render_detail(request, user_id, error=e.detail, status_code=e.status_code)
+    return RedirectResponse("/?msg=deleted", status_code=303)
