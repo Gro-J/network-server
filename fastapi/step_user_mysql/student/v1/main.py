@@ -32,8 +32,10 @@
 #  ▶ 실행 : uvicorn main:app --reload
 # =====================================================================
 
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime
+from pathlib import Path
 from typing import List
 
 import bcrypt
@@ -41,7 +43,11 @@ import pymysql
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.templating import Jinja2Templates
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field, ValidationError
+
+# 접속 정보는 코드가 아니라 같은 폴더의 .env 파일에서 읽는다 (.env.example 참고)
+load_dotenv(Path(__file__).parent / ".env")
 
 
 # ---------------------------------------------------------------------
@@ -56,11 +62,11 @@ from pydantic import BaseModel, Field, ValidationError
 #   charset     : "utf8mb4"                          (한글·이모지 저장)
 #   cursorclass : pymysql.cursors.DictCursor        (결과를 dict로 받기)
 DB_CONFIG = {
-    "host" : "127.0.0.1",
-    "port" : 3306,
-    "user" : "root",
-    "password" : "merceGro94!",
-    "database" : "fastapi_db1",
+    "host" : os.getenv("DB_HOST", "127.0.0.1"),
+    "port" : int(os.getenv("DB_PORT", "3306")),
+    "user" : os.getenv("DB_USER", "root"),
+    "password" : os.getenv("DB_PASSWORD", ""),
+    "database" : os.getenv("DB_NAME", "fastapi_db1"),
     "charset" : "utf8mb4",
     "cursorclass" : pymysql.cursors.DictCursor,
 
