@@ -123,7 +123,7 @@ def revoke_family(family: str, reason: str) -> None:
     for record in REFRESH_STORE.values():
         if record["family"] == family and not record["revoked"]:
             record["revoked"] = True
-            record["reson"]  = reason
+            record["reason"]  = reason
 
 
 def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
