@@ -9,6 +9,5 @@ httpx==0.28.1            # check_lab.py (TestClient)
 pymysql==1.2.4           # MySQL
 cryptography==50.0.2     # PyMySQL MySQL 8 
 python-multipart==0.0.32 # FastAPI Form 
-
 pytest==9.2.0   
 python-dotenv
