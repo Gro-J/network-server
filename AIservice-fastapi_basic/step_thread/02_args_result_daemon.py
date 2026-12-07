@@ -21,6 +21,9 @@ print("[1] args / kwargs")
 # TODO 1: greet("철수", times=2, mark="~") 를 쓰레드로 실행
 #   args=("철수",)  ← 값이 1개여도 쉼표! ("철수") 는 튜플이 아니라 그냥 문자열
 #   kwargs={"times": 2, "mark": "~"}
+t = threading.Thread(target=greet, args=("철수",), kwargs={"times": 2, "mark": "~"})
+t.start()
+t.join()
 print()
 
 
@@ -32,6 +35,11 @@ print("[2] 결과 받기")
 results = {}
 # TODO 2: n = 1~5 각각 square(n, results)를 쓰레드로 실행 → 모두 start → 모두 join
 #   ※ join 전에 results를 출력하면 비어 있을 수 있음!
+threads = [threading.Thread(target=square, args=(n, results)) for n in range(1, 6)]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
 print(f"  결과: {dict(sorted(results.items()))}\n")
 
 
@@ -40,15 +48,25 @@ class Counter(threading.Thread):
     def __init__(self, label: str, n: int):
         # ① super().__init__(name=f"counter-{label}")   ← 부모 초기화 필수
         # ② self.n = n, self.total = 0
-        pass
+        super().__init__(name=f"counter-{label}")
+        self.n = n
+        self.total = 0
 
     def run(self) -> None:
         # ③ 1부터 self.n까지 self.total에 더하기 (반복마다 time.sleep(0.01))
         #    ※ start()를 호출하면 run()이 새 쓰레드에서 실행됨 (run()을 직접 부르면 X)
-        pass
+        for i in range(1, self.n + 1):
+            self.total += i
+            time.sleep(0.01)
 
 print("[3] 클래스 쓰레드")
 # TODO 3-4: Counter("A", 10), Counter("B", 100) 생성 → start → join → name과 total 출력
+counters = [Counter("A", 10), Counter("B", 100)]
+for c in counters:
+    c.start()
+for c in counters:
+    c.join()
+    print(f"  {c.name}: {c.total}")
 print()
 
 
@@ -62,6 +80,9 @@ def heartbeat() -> None:
 print("[4] 데몬 쓰레드")
 # TODO 4: heartbeat를 daemon=True 쓰레드로 start → 메인은 time.sleep(1) 후 종료 메시지 출력
 #   ⚠️ daemon=True를 빼면 프로그램이 끝나지 않는다 (Ctrl+C로 종료)
+threading.Thread(target=heartbeat, daemon=True).start()
+time.sleep(1)
+print("  메인 종료 (데몬 쓰레드는 함께 종료됨)")
 
 
 # ---------------------------------------------------------------------
