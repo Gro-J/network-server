@@ -86,9 +86,6 @@ def heartbeat() -> None:
 print("[4] 데몬 쓰레드")
 # TODO 4: heartbeat를 daemon=True 쓰레드로 start → 메인은 time.sleep(1) 후 종료 메시지 출력
 #   ⚠️ daemon=True를 빼면 프로그램이 끝나지 않는다 (Ctrl+C로 종료)
-threading.Thread(target=heartbeat, daemon=True).start()
-time.sleep(1)
-print("  메인 종료 (데몬 쓰레드는 함께 종료됨)")
 
 
 # ---------------------------------------------------------------------
