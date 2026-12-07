@@ -27,24 +27,41 @@ def cook() -> None:
         #   ④ with log_lock: done_log.append((order, name))
         #   ⑤ print(f"  🍳 {name}: {order} 완료")
         #   ⑥ orders.task_done()            ← "하나 처리 끝" 알림 (빠뜨리면 join이 영원히 대기!)
-        break   # ← TODO 1을 작성한 뒤 이 줄을 지우세요
+        order = orders.get()
+        if order is None:
+            orders.task_done()
+            break
+        time.sleep(0.3)
+        with log_lock:
+            done_log.append((order, name))
+        print(f"  🍳 {name}: {order} 완료")
+        orders.task_done()
 
 
 def take_orders() -> None:
     """생산자"""
     # TODO 2: "주문1" ~ "주문9" 를 orders.put() 으로 넣고 접수 메시지 출력
-    pass
+    for i in range(1, 10):
+        orders.put(f"주문{i}")
+        print(f"  📝 주문{i} 접수")
 
 
 start = time.perf_counter()
 # TODO 3: 요리사 쓰레드 3개 생성 (name="요리사1"~"요리사3") 후 start
-chefs = []
+chefs = [threading.Thread(target=cook, name=f"요리사{i}") for i in range(1, 4)]
+for chef in chefs:
+    chef.start()
 
 take_orders()
 # TODO 4:
 #   ① orders.join()                       ← 넣은 주문이 모두 task_done 될 때까지 대기
 #   ② 요리사 수만큼 orders.put(None)       ← 종료 신호
 #   ③ 모든 요리사 join()
+orders.join()
+for _ in chefs:
+    orders.put(None)
+for chef in chefs:
+    chef.join()
 
 print(f"\n  처리한 주문 {len(done_log)}개  ⏱ {time.perf_counter() - start:.2f}초")
 
