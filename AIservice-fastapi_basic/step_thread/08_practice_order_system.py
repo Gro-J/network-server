@@ -32,27 +32,56 @@ class Store:
 
     def order(self, order_id: int, delay: float, use_lock: bool = True) -> tuple:
         # TODO 1: use_lock이 True면 with self.lock: 안에서, 아니면 그냥 self._process(...) 호출
-        pass
+        if use_lock:
+            with self.lock:
+                return self._process(order_id, delay)
+        return self._process(order_id, delay)
+
+    def order_fast(self, order_id: int, delay: float) -> tuple:
+        """도전: Lock 안에서는 재고 확인 + 차감(예약)만, 결제 확인은 Lock 밖에서"""
+        name = threading.current_thread().name
+        with self.lock:
+            if self.stock <= 0:
+                return (order_id, "품절", name)
+            self.stock -= 1
+        time.sleep(delay)
+        return (order_id, "성공", name)
 
     def _process(self, order_id: int, delay: float) -> tuple:
         # TODO 2: ① 재고 확인 → ② time.sleep(delay) → ③ 재고 -1 → (order_id, "성공", 쓰레드이름)
         #         재고가 없으면 (order_id, "품절", 쓰레드이름)
-        pass
+        name = threading.current_thread().name
+        if self.stock > 0:
+            time.sleep(delay)
+            self.stock -= 1
+            return (order_id, "성공", name)
+        return (order_id, "품절", name)
 
 
-def run(use_lock: bool) -> None:
+def run(use_lock: bool, fast: bool = False) -> None:
     random.seed(42)                       # 매번 같은 결과가 나오도록 고정 (지우지 마세요)
     delays = [random.uniform(0.1, 0.3) for _ in range(20)]
     store = Store(15)
+    submit_args = (lambda i: (store.order_fast, i, delays[i - 1])) if fast \
+        else (lambda i: (store.order, i, delays[i - 1], use_lock))
 
     start = time.perf_counter()
     # TODO 3: ThreadPoolExecutor(max_workers=5)로 주문 1~20을 submit
     #   executor.submit(store.order, i, delays[i - 1], use_lock)
     #   as_completed로 결과를 모아 results 리스트에 저장
     results = []
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        futures = [executor.submit(*submit_args(i)) for i in range(1, 21)]
+        for future in as_completed(futures):
+            result = future.result()
+            results.append(result)
+            print(f"  주문 {result[0]:>2}: {result[1]} ({result[2]})")
     sec = time.perf_counter() - start
 
     # TODO 4: 성공 수 · 품절 수 · 남은 재고(store.stock) · 걸린 시간(sec) 출력
+    success = sum(1 for r in results if r[1] == "성공")
+    soldout = sum(1 for r in results if r[1] == "품절")
+    print(f"  → 성공 {success} · 품절 {soldout} · 남은 재고 {store.stock} · ⏱ {sec:.2f}초\n")
 
 
 print("[1] Lock 사용")
@@ -64,3 +93,6 @@ run(use_lock=False)
 # TODO 5 (도전): 정확하면서 더 빠른 버전 만들기
 #   힌트: 오래 걸리는 time.sleep(결제 확인)까지 Lock 안에 있으면 사실상 한 명씩 처리된다.
 #        Lock 안에서는 "재고 확인 + 차감(예약)"만 하고, 결제 확인은 Lock 밖에서 하면?
+
+print("[3] 도전: Lock 범위 최소화 (재고 예약만 Lock 안에서)")
+run(use_lock=True, fast=True)
