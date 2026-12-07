@@ -60,7 +60,7 @@ class Counter(threading.Thread):
         for i in range(1, self.n + 1):
             self.total+= i
             if i % self.step == 0:
-                print(f" [{self.now}] i = {i>3} 중간 합 ={self.total}")
+                print(f" [{now}] i = {i} 중간 합 ={self.total}")
             print(self.total)
             time.sleep(0.01)
         print(f" [{now}] 완료 - 합 = {self.total}")
