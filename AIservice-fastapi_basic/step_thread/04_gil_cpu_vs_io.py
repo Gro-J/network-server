@@ -13,12 +13,12 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 def io_task(_: int) -> None:
     # TODO 1: 0.5초 기다리기 (time.sleep)
-    pass
+    time.sleep(0.5)
 
 
 def cpu_task(_: int) -> int:
     # TODO 2: 0부터 8,000,000 미만까지 i*i 의 합을 계산해 반환
-    pass
+    return sum(i * i for i in range(8_000_000))
 
 
 def measure(label: str, func, runner: str) -> float:
@@ -30,10 +30,12 @@ def measure(label: str, func, runner: str) -> float:
         # TODO 3-1: ThreadPoolExecutor(max_workers=4)로 func를 range(4)에 map
         #   with ThreadPoolExecutor(max_workers=4) as ex:
         #       list(ex.map(func, range(4)))     ← list()로 감싸야 끝까지 기다림
-        pass
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            list(ex.map(func, range(4)))
     else:
         # TODO 3-2: ProcessPoolExecutor(max_workers=4)로 같은 작업
-        pass
+        with ProcessPoolExecutor(max_workers=4) as ex:
+            list(ex.map(func, range(4)))
     sec = time.perf_counter() - start
     print(f"  {label:<4} {runner:<5}: {sec:.2f}초")
     return sec
