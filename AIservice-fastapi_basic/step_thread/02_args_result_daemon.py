@@ -1,5 +1,5 @@
 # =====================================================================
-#  [쓰레드 02] 인자 전달 · 결과 받기 · 클래스 쓰레드 · 데몬  (학생용)
+#  [쓰레드 02] 인자 전달 · 결과 받기 · 클래스 쓰레드 · 데몬
 # =====================================================================
 #  📚 작업 순서 : TODO 1 → 4
 #  ▶ 실행 : python 02_args_result_daemon.py
@@ -21,12 +21,12 @@ print("[1] args / kwargs")
 # TODO 1: greet("철수", times=2, mark="~") 를 쓰레드로 실행
 #   args=("철수",)  ← 값이 1개여도 쉼표! ("철수") 는 튜플이 아니라 그냥 문자열
 #   kwargs={"times": 2, "mark": "~"}
-t = threading.Thread(target=greet, args=("철수",), kwargs={"times": 2, "mark": "~"})
-t.start()
-t.join()
+t = threading.Thread(target=greet, args=("철수",), kwargs={"times": 2, "mark": "~" } )
+t.start(); t.join()
 print()
 
 
+#결과 받아 쓰기
 def square(n: int, results: dict) -> None:
     time.sleep(0.2)
     results[n] = n * n          # Thread는 return 값을 돌려주지 않으므로 dict에 기록
