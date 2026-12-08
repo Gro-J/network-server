@@ -218,7 +218,19 @@
             var title = document.getElementById('title-' + id).value;
             var content = document.getElementById('content-' + id).value;
             // ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-            // TODO: fetch PUT /memos/ + id
+            fetch('/memos/' + id, {
+                method: 'PUT',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title: title, content: content})
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert('메모가 수정되었습니다.');
+                } else {
+                    alert('메모 수정 실패');
+                }
+            })
+            .catch(error => alert('메모 수정 에러: ' + error));
         }
 
         // -----------------------------------------------------------
