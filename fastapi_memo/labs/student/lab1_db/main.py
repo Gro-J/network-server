@@ -115,7 +115,11 @@ def get_db():
 @app.post("/memos/", response_model=MemoOut)
 def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 메모 생성")
+    new_memo = Memo(title=memo.title, content=memo.content)
+    db.add(new_memo)
+    db.commit()
+    db.refresh(new_memo)
+    return new_memo
 
 
 # ---------------------------------------------------------------
