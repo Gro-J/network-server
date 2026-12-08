@@ -21,6 +21,7 @@
 """
 import os
 
+from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.templating import Jinja2Templates
 from passlib.context import CryptContext
@@ -61,6 +62,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 
 # DB 연결 (LAB 1 과 동일)
+# fastapi_memo/.env 의 DATABASE_URL 을 읽습니다. (이미 지정된 환경 변수가 있으면 그 값이 우선)
+# .env 가 없으면 기본값인 SQLite(memo.db) 를 사용합니다.
+load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./memo.db")
 connect_args = {"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}
 engine = create_engine(DATABASE_URL, connect_args=connect_args)
