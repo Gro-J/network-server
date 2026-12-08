@@ -143,7 +143,16 @@ def get_db():
 @app.post("/signup")
 def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 회원가입")
+    hashed = get_password_hash(signup_data.password)
+    new_user = User(
+        username=signup_data.username,
+        email=signup_data.email,
+        hashed_password=hashed,
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return {"message": "Account created successfully", "user_id": new_user.id}
 
 
 # ---------------------------------------------------------------
