@@ -80,17 +80,22 @@ class User(Base):
     __tablename__ = "users"
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
     id = Column(Integer, primary_key=True, index=True)
-    # TODO: username, email, hashed_password 컬럼
+    username = Column(String(100), unique=True, index=True)
+    email = Column(String(200))
+    hashed_password = Column(String(512))
 
 
 class UserCreate(BaseModel):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: username: str, email: str, password: str
+    username: str
+    email: str
+    password: str
 
 
 class UserLogin(BaseModel):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    pass  # TODO: username: str, password: str
+    username: str
+    password: str
 
 
 # 메모 모델과 스키마 (LAB 1 과 동일)
