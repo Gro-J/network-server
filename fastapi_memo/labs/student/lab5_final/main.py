@@ -210,7 +210,10 @@ def create_memo(memo: MemoCreate, user: User = Depends(get_current_user),
 @app.get("/memos/")
 def list_memos(request: Request, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    user = None  # TODO: 세션으로 사용자 찾기, 없으면 RedirectResponse
+    username = request.session.get("username")
+    user = db.query(User).filter(User.username == username).first() if username else None
+    if user is None:
+        return RedirectResponse(url="/", status_code=303)
     memos = db.query(Memo).filter(Memo.user_id == user.id).all()
     return templates.TemplateResponse(request, "memos.html", {
         "memos": memos,
