@@ -40,7 +40,7 @@ templates = Jinja2Templates(directory="templates")
 # ---------------------------------------------------------------
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key")
 # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-# TODO: app.add_middleware(...) 로 SessionMiddleware 를 등록하세요
+app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY)
 
 # ---------------------------------------------------------------
 # [STEP 2] 비밀번호 해시 도우미
