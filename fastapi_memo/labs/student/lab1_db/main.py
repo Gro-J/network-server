@@ -129,7 +129,7 @@ def create_memo(memo: MemoCreate, db: Session = Depends(get_db)):
 @app.get("/memos/", response_model=list[MemoOut])
 def list_memos(db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 5: 전체 메모 조회")
+    return db.query(Memo).all()
 
 
 # ---------------------------------------------------------------
