@@ -194,7 +194,10 @@ async def logout(request: Request):
 @app.get("/me")
 async def me(request: Request):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 7: 세션에서 username 꺼내기")
+    username = request.session.get("username")
+    if username is None:
+        raise HTTPException(status_code=401, detail="Not authorized")
+    return {"username": username}
 
 
 # ---------------------------------------------------------------
