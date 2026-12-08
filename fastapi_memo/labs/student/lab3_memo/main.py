@@ -172,7 +172,11 @@ async def logout(request: Request):
 def create_memo(memo: MemoCreate, user: User = Depends(get_current_user),
                 db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 3: user_id 를 넣어 메모 저장")
+    new_memo = Memo(user_id=user.id, title=memo.title, content=memo.content)
+    db.add(new_memo)
+    db.commit()
+    db.refresh(new_memo)
+    return new_memo
 
 
 # ---------------------------------------------------------------
