@@ -50,7 +50,7 @@ async def about():
 @app.get("/")
 async def read_root(request: Request):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 2: TemplateResponse 로 home.html 을 return 하세요")
+    return templates.TemplateResponse(request, "home.html", {"app_name": "마이 메모 앱"})
 
 
 # ---------------------------------------------------------------
