@@ -158,9 +158,13 @@ def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
                     hashed_password=hashed_password)
     db.add(new_user)
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    db.commit()  # TODO: STEP 2 try/except 로 감싸고 실패 시 rollback + 500
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="회원가입이 실패했습니다. 기입한 내용을 확인해보세요")
     db.refresh(new_user)
-    return {"message": "Account created successfully", "user_id": new_user.id}
+    return {"message": "회원가입을 성공했습니다"}
 
 
 @app.post("/login")
