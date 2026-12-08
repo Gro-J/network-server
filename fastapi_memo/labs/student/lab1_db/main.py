@@ -161,7 +161,12 @@ def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
 @app.delete("/memos/{memo_id}")
 def delete_memo(memo_id: int, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 7: 메모 삭제")
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404, detail="메모를 찾을 수 없습니다")
+    db.delete(db_memo)
+    db.commit()
+    return {"message": "메모가 삭제되었습니다"}
 
 
 # ---------------------------------------------------------------
