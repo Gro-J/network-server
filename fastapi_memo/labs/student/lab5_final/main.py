@@ -150,7 +150,9 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
 @app.post("/signup")
 def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    # TODO: STEP 1 중복 username 검사
+    existing = db.query(User).filter(User.username == signup_data.username).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="이미 동일 사용자 이름이 가입되어 있습니다.")
     hashed_password = get_password_hash(signup_data.password)
     new_user = User(username=signup_data.username, email=signup_data.email,
                     hashed_password=hashed_password)
