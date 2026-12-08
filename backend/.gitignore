@@ -1,0 +1,17 @@
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Editor settings
+.vscode/
+
+# macOS
+.DS_Store
+# Environment variables (비밀번호 등 — 커밋 금지, 형식은 .env.example 참고)
+.env
