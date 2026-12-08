@@ -189,7 +189,8 @@ def create_memo(memo: MemoCreate, user: User = Depends(get_current_user),
 def list_memos(request: Request, user: User = Depends(get_current_user),
                db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 4: 내 메모만 조회해서 memos.html 로 렌더링")
+    memos = db.query(Memo).filter(Memo.user_id == user.id).all()
+    return templates.TemplateResponse(request, "memos.html", {"memos": memos})
 
 
 # ---------------------------------------------------------------
