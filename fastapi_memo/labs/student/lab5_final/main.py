@@ -175,7 +175,7 @@ def login(request: Request, signin_data: UserLogin, db: Session = Depends(get_db
         return {"message": "Logged in successfully"}
     # [STEP 3] 실패 메시지를 사용자 친화적으로: detail="로그인을 실패했습니다."
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise HTTPException(status_code=401, detail="Invalid credentials")  # TODO: 메시지 변경
+    raise HTTPException(status_code=401, detail="로그인을 실패했습니다.")
 
 
 @app.post("/logout")
