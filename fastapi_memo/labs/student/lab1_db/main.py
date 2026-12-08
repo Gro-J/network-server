@@ -99,7 +99,11 @@ Base.metadata.create_all(bind=engine)
 # ---------------------------------------------------------------
 def get_db():
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 3: SessionLocal() 을 yield 하고 finally 에서 close")
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 
 # ---------------------------------------------------------------
