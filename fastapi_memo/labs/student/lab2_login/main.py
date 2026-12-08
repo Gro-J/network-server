@@ -167,7 +167,11 @@ def signup(signup_data: UserCreate, db: Session = Depends(get_db)):
 @app.post("/login")
 def login(request: Request, signin_data: UserLogin, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 5: 로그인")
+    user = db.query(User).filter(User.username == signin_data.username).first()
+    if user and verify_password(signin_data.password, user.hashed_password):
+        request.session["username"] = user.username
+        return {"message": "Logged in successfully"}
+    raise HTTPException(status_code=401, detail="Invalid credentials")
 
 
 # ---------------------------------------------------------------
