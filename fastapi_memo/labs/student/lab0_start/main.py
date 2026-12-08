@@ -36,7 +36,7 @@ templates = Jinja2Templates(directory="templates")
 @app.get("/about")
 async def about():
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 1: message 가 들어 있는 dict 를 return 하세요")
+    return {"message": "이것은 마이 메모 앱의 소개 페이지입니다."}
 
 
 # ---------------------------------------------------------------
