@@ -141,7 +141,16 @@ def list_memos(db: Session = Depends(get_db)):
 @app.put("/memos/{memo_id}", response_model=MemoOut)
 def update_memo(memo_id: int, memo: MemoUpdate, db: Session = Depends(get_db)):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 6: 메모 수정")
+    db_memo = db.query(Memo).filter(Memo.id == memo_id).first()
+    if db_memo is None:
+        raise HTTPException(status_code=404, detail="메모를 찾을 수 없습니다")
+    if memo.title is not None:
+        db_memo.title = memo.title
+    if memo.content is not None:
+        db_memo.content = memo.content
+    db.commit()
+    db.refresh(db_memo)
+    return db_memo
 
 
 # ---------------------------------------------------------------
