@@ -183,7 +183,19 @@
             var title = document.getElementById('new-title').value;
             var content = document.getElementById('new-content').value;
             // ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-            // TODO: fetch POST /memos/ 후 새로고침
+            fetch('/memos/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({title: title, content: content})
+            })
+            .then(response => {
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('메모 추가 실패');
+                }
+            })
+            .catch(error => alert('메모 추가 에러: ' + error));
         }
 
         // 수정 버튼: 읽기 전용 ↔ 편집 모드 전환. 편집을 끝낼 때 updateMemo 호출 (완성되어 있음)
