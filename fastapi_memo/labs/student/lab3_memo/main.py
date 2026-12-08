@@ -127,7 +127,13 @@ def get_db():
 # ---------------------------------------------------------------
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 2: 세션의 username 으로 User 를 찾아 return")
+    username = request.session.get("username")
+    if username is None:
+        raise HTTPException(status_code=401, detail="Not authorized")
+    user = db.query(User).filter(User.username == username).first()
+    if user is None:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
 
 
 # 회원가입 · 로그인 · 로그아웃 (LAB 2 와 동일)
