@@ -258,7 +258,13 @@
         // -----------------------------------------------------------
         function logout() {
             // ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-            // TODO: fetch POST /logout 후 window.location.href = '/'
+            fetch('/logout', {
+                method: 'POST'
+            })
+            .then(() => {
+                window.location.href = '/';
+            })
+            .catch(error => alert('로그아웃 에러: ' + error));
         }
     </script>
 </head>
