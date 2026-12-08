@@ -26,6 +26,7 @@
 | **인증/인가** | 해싱, Basic Auth, JWT, Refresh Token 회전·재사용 감지, 세션 쿠키 | `AIservice-fastapi_basic/step_auth` |
 | **동시성** | Thread, Lock(경쟁 상태), GIL, ThreadPoolExecutor, Queue, 코루틴 | `AIservice-fastapi_basic/step_thread` |
 | **비동기 처리** | `async def`, 동기/비동기 성능 비교, 외부 API(httpx) 호출 | `AIservice-fastapi_basic/step_async` |
+| **마이 메모 앱 (LAB 0~5)** | 라우팅 → DB CRUD → 회원가입·로그인(세션) → 내 메모만 보기 → fetch 화면 → 예외 처리까지 **6단계 메모 앱 완성** (36 커밋, STEP당 1커밋) | [`../fastapi_memo`](../fastapi_memo) |
 | **API 테스트** | pytest + TestClient 자동 테스트, Postman 컬렉션 | 각 단계의 `test_*.py`, `postman/` |
 
 ---
@@ -36,6 +37,8 @@
 라우팅/템플릿 → Pydantic 검증 → MySQL(PyMySQL) → ORM(SQLAlchemy)
         → 재고관리 앱 → 인증(JWT·세션) → 쓰레드/동시성 → 비동기(async)
 ```
+
+> 이와 별개로 **마이 메모 앱(LAB 0~5)** 을 단계별로 완성했습니다. → [2-6](#2-6-마이-메모-앱-lab-05--fastapi_memo)
 
 ### 2-1. 라우팅 · Pydantic
 - Path/Query 파라미터, Jinja2 `TemplateResponse`로 HTML 응답 구현
@@ -81,6 +84,24 @@
 - FastAPI `def` vs `async def` 엔드포인트 동작 차이 확인 (`07_fastapi_threadpool`)
 - **종합 과제 — 한정 수량 주문 처리**: 재고 15개에 주문 20건을 5개 워커로 처리, Lock 사용 시 `성공 15 / 품절 5 / 재고 0`, 미사용 시 재고가 음수가 되는 것을 비교
 - 비동기: 코루틴 기초, `async` 엔드포인트, 동기·비동기 벤치마크, httpx 외부 API 호출, 헬스체크 실습(+pytest)
+
+### 2-6. 마이 메모 앱 (LAB 0~5) — `fastapi_memo`
+
+빈 FastAPI 서버에서 시작해 **DB 저장 → 회원가입·로그인 → 사용자별 메모 → 웹 화면 → 예외 처리**까지 하나의 앱을 6단계로 키웠습니다. 각 LAB의 `TODO`를 채우고 `check_lab.py` 자동 점검을 **전 단계 통과**했으며, STEP 하나당 커밋 하나로 기록했습니다.
+
+| LAB | 주제 | 구현한 것 | 점검 |
+|:-:|---|---|:-:|
+| 0 | FastAPI 시작 | `GET /about`(JSON), `GET /`(Jinja2), `/hello/{name}?age=`(경로·쿼리 매개변수) | 3/3 |
+| 1 | DB 연결·CRUD | `Memo` 모델, Pydantic 스키마, `get_db` 세션 의존성, 생성·조회·수정·삭제(없으면 404) | 7/7 |
+| 2 | 회원가입·로그인 | `SessionMiddleware`, bcrypt 해시·검증, `User` 모델, `/signup` `/login`(실패 401) `/logout` `/me` | 6/6 |
+| 3 | 내 메모만 보기 | `memo.user_id` 외래 키·relationship, `get_current_user` 의존성, 소유자 조건으로 수정·삭제 제한(남의 메모 404) | 6/6 |
+| 4 | 화면 붙이기 | JavaScript `fetch`로 로그인·가입·메모 추가·수정·삭제·로그아웃 호출, 헤더에 사용자 이름 표시 | 3/3 |
+| 5 | 예외 처리 | 중복 가입 400, `commit` 실패 시 rollback + 500, 로그인 실패 메시지, 비로그인 303 리다이렉트, 응답 상태 코드별 화면 처리 | 5/5 |
+
+- **설계 포인트**: 로그인 확인을 `get_current_user` 의존성 하나로 묶어 중복 제거, 비밀번호는 해시로만 저장, 로그인 실패 시 아이디/비밀번호 오류를 구분해 알려 주지 않음(보안)
+- **DB 설정**: `.env`의 `DATABASE_URL`을 `python-dotenv`로 읽어 MySQL에 저장하고, `.env`가 없으면 SQLite로 동작 (접속 정보는 Git에 올리지 않음)
+- **최종 스키마**: `users` 1 : N `memo` (`memo.user_id` → `users.id`)
+- 상세 설명·실행 결과 화면: [`../fastapi_memo/README.md`](../fastapi_memo/README.md)
 
 ---
 
@@ -134,7 +155,9 @@ pytest                                # 단계 폴더에서 실행
 
 ## 5. 배운 점 · 트러블슈팅
 
-- **환경변수 분리**: 코드에 DB 비밀번호를 두지 않고 `.env` + `.gitignore`로 관리, 저장소에는 `.env.example`만 공개
+- **환경변수 분리**: 코드에 DB 비밀번호를 두지 않고 `.env` + `.gitignore`로 관리, 저장소에는 `.env.example`만 공개 (메모 앱 LAB 1~5도 `python-dotenv`로 `DATABASE_URL`을 읽도록 통일)
+- **세션 인증 설계**: 로그인 확인 로직을 `get_current_user` 의존성으로 분리하고, 수정·삭제는 `Memo.user_id == 나` 조건으로 조회해 타인 메모의 존재 여부도 숨김(404)
+- **예외 처리**: 중복 가입(400), 저장 실패 시 `rollback` 후 500, 화면에서는 `fetch`가 오류 응답에도 `catch`로 가지 않는다는 점을 알고 `response.status`로 분기
 - **Refresh Token 회전**: 한 번 쓴 토큰의 재사용을 감지하면 같은 family 전체를 폐기하도록 구현. 이 과정에서 `jti` 키 오타, `revoke_family`의 `reason` 키 오타 같은 **버그를 테스트로 찾아 수정**
 - **회원 관리**: 상세 조회·탈퇴 처리의 오류와 응답 메시지를 수정하고 v2에서 계층 분리로 책임 분리
 - **동시성**: Lock 유무에 따른 결과 차이를 직접 실행해 확인하며 임계 구역을 최소화하는 방법 고민
@@ -145,4 +168,4 @@ pytest                                # 단계 폴더에서 실행
 ## 6. 참고
 
 - 수업 자료(`step_*` 교안, 템플릿)는 강사 저장소 [`thatzcool/AIservice-fastapi_basic`](https://github.com/thatzcool/AIservice-fastapi_basic)을 기반으로 하며, 각 단계의 `TODO`를 채워 구현했습니다.
-- 메모 앱(LAB 0~5) 전체 프로젝트와 실행 결과 화면은 [`../fastapi_memo`](../fastapi_memo)를 참고하세요.
+- 메모 앱(LAB 0~5) 프로젝트 코드와 실행 결과 화면은 [`../fastapi_memo`](../fastapi_memo)를 참고하세요. 템플릿은 강사 저장소 [`thatzcool/fastapi_memo`](https://github.com/thatzcool/fastapi_memo)를 기반으로 합니다.
