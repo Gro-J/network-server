@@ -81,9 +81,10 @@ class Memo(Base):
     __tablename__ = "memo"
     id = Column(Integer, primary_key=True, index=True)
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    title = Column(String(100))
-    content = Column(String(1000))
-    # TODO: user_id 외래 키, nullable=False, relationship 추가
+    title = Column(String(100), nullable=False)
+    content = Column(String(1000), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user = relationship("User")
 
 
 class MemoCreate(BaseModel):
