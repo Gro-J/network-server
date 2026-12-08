@@ -182,7 +182,8 @@ def login(request: Request, signin_data: UserLogin, db: Session = Depends(get_db
 @app.post("/logout")
 async def logout(request: Request):
     # ===== TODO: 이 부분을 완성하세요 (위 설명의 순서를 따라가세요) =====
-    raise NotImplementedError("STEP 6: 로그아웃")
+    request.session.pop("username", None)
+    return {"message": "Logged out successfully"}
 
 
 # ---------------------------------------------------------------
